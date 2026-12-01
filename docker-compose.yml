@@ -1,0 +1,21 @@
+# Firebase local para desenvolvimento: `docker compose up -d`
+# Interface web: http://localhost:4000 (usuários, documentos e links de e-mail)
+services:
+  firebase:
+    build: docker/firebase-emulador
+    container_name: serenity-firebase
+    ports:
+      - "4000:4000"   # interface web
+      - "4400:4400"   # hub
+      - "4500:4500"   # logs
+      - "8080:8080"   # Firestore
+      - "9099:9099"   # Auth
+      - "9150:9150"   # Firestore (websocket da interface)
+    volumes:
+      - ./firebase.json:/app/firebase.json:ro
+      - ./.firebaserc:/app/.firebaserc:ro
+      - ./firestore.rules:/app/firestore.rules:ro
+      - ./.firebase-dados:/dados          # dados salvos entre execuções
+    stop_signal: SIGINT                   # o emulador exporta os dados ao receber SIGINT
+    stop_grace_period: 30s
+    restart: unless-stopped

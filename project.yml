@@ -1,0 +1,177 @@
+# Gera o Serenity.xcodeproj com XcodeGen (substitui a maior parte da etapa 0 manual).
+#   brew install xcodegen
+#   xcodegen generate
+#
+# Antes de gerar, ajuste as 3 variáveis em `settings.base` abaixo:
+#   DEVELOPMENT_TEAM  → seu Team ID pago (Xcode → Settings → Accounts)
+#   BUNDLE_PREFIX     → seu identificador reverso (ex.: com.seunome)
+# O App Group e os bundle IDs das extensões derivam do BUNDLE_PREFIX.
+
+name: Serenity
+
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""                 # ← preencha
+    BUNDLE_PREFIX: com.davimuritiba      # ← troque se quiser
+    APP_GROUP_ID: group.$(BUNDLE_PREFIX).serenity
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "11.0.0"
+
+targets:
+  Serenity:
+    type: application
+    platform: iOS
+    sources:
+      - path: Serenity
+      - path: Shared
+      - path: SharedReport
+      - path: Config            # coloque o GoogleService-Info.plist do Firebase aqui
+        buildPhase: resources
+        excludes: ["*.md"]
+    dependencies:
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - target: SerenityMonitor
+      - target: SerenityShield
+      - target: SerenityReport
+    info:
+      path: Serenity/Info.plist
+      properties:
+        CFBundleDisplayName: Serenity
+        CFBundleDevelopmentRegion: pt-BR
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        AppGroupID: $(APP_GROUP_ID)
+        FirebaseEmuladorHost: $(FIREBASE_EMULADOR_HOST)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true      # o emulador fala HTTP na rede local
+        NSLocalNetworkUsageDescription: "Usado só no desenvolvimento, para falar com o Firebase local no seu Mac."
+    entitlements:
+      path: Serenity/Serenity.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        # Debug usa o Firebase local (docker compose up -d). Num iPhone físico, troque
+        # localhost pelo IP do Mac na mesma rede. Release fica vazio = Firebase real.
+        Debug:
+          FIREBASE_EMULADOR_HOST: localhost
+        Release:
+          FIREBASE_EMULADOR_HOST: ""
+
+  SerenityMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SerenityMonitor
+      - path: Shared
+    info:
+      path: SerenityMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: SerenityMonitor
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SerenityMonitor
+    entitlements:
+      path: SerenityMonitor/SerenityMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.SerenityMonitor
+        TARGETED_DEVICE_FAMILY: "1"
+
+  SerenityShield:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SerenityShield
+      - path: Shared
+    info:
+      path: SerenityShield/Info.plist
+      properties:
+        CFBundleDisplayName: SerenityShield
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    entitlements:
+      path: SerenityShield/SerenityShield.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.SerenityShield
+        TARGETED_DEVICE_FAMILY: "1"
+
+  SerenityReport:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SerenityReport
+      - path: SharedReport
+    info:
+      path: SerenityReport/Info.plist
+      properties:
+        CFBundleDisplayName: SerenityReport
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    entitlements:
+      path: SerenityReport/SerenityReport.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.SerenityReport
+        TARGETED_DEVICE_FAMILY: "1"
+
+  SerenityTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SerenityTests
+    dependencies:
+      - target: Serenity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Serenity.app/Serenity
+        BUNDLE_LOADER: $(TEST_HOST)
+
+schemes:
+  Serenity:
+    build:
+      targets:
+        Serenity: all
+        SerenityTests: [test]
+    test:
+      targets: [SerenityTests]

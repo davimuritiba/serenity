@@ -1,0 +1,21 @@
+# Xcode
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+.swiftpm/
+*.xcworkspace/xcuserdata/
+.DS_Store
+# Gerado pelo XcodeGen (o project.yml é a fonte da verdade)
+Serenity/Info.plist
+Serenity/Serenity.entitlements
+SerenityMonitor/Info.plist
+SerenityMonitor/SerenityMonitor.entitlements
+SerenityShield/Info.plist
+SerenityShield/SerenityShield.entitlements
+SerenityReport/Info.plist
+SerenityReport/SerenityReport.entitlements
+Config/GoogleService-Info.plist
+
+# Dados do Firebase local (docker compose)
+.firebase-dados/
