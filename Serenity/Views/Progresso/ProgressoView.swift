@@ -20,6 +20,7 @@ struct ProgressoView: View {
                 VStack(alignment: .leading, spacing: Espaco.grande) {
                     secaoUso
                     secaoMetricas
+                    ImpulsosView()
                     GraficoProgressoView()
                 }
                 .padding(Espaco.medio)

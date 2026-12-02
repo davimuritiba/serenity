@@ -24,6 +24,12 @@ final class SerenityMonitor: DeviceActivityMonitor {
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
+        if activity.ehFimDePausa {
+            // Os 15 min da pausa com intenção acabaram: tudo volta a ser bloqueado.
+            PausaStore.removerLiberacoesVencidas()
+            Bloqueador.reaplicarTodas()
+            return
+        }
         guard let regra = regra(de: activity) else { return }   // já excluída pelo app
         Bloqueador.remover(regra.id)
         if regra.tipo == .foco {

@@ -19,3 +19,5 @@ Config/GoogleService-Info.plist
 
 # Dados do Firebase local (docker compose)
 .firebase-dados/
+SerenityShieldAction/Info.plist
+SerenityShieldAction/SerenityShieldAction.entitlements

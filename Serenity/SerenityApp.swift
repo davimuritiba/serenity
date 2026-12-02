@@ -53,6 +53,9 @@ struct RaizView: View {
     /// A tela de permissões aparece uma vez; se o Tempo de Uso for negado, o app segue
     /// e as telas de bloqueio mostram `AvisoAutorizacaoView` com "Tentar novamente".
     @AppStorage("permissoesVistas") private var permissoesVistas = false
+    /// Pedido feito em "Preciso mesmo usar" na tela de bloqueio (extensão Shield Action).
+    @State private var pedidoPausa: PedidoPausa?
+    @State private var simulouPausa = false
 
     var body: some View {
         Group {
@@ -73,16 +76,36 @@ struct RaizView: View {
                 screenTime.limparTudo()
                 progresso.limparLocal()
             }
+            // A sessão costuma confirmar depois que o app já ficou ativo.
+            verificarPedidoDePausa()
+        }
+        .fullScreenCover(item: $pedidoPausa) { pedido in
+            PausaView(pedido: pedido) { pedidoPausa = nil }
         }
         .task(id: fase) {
             guard fase == .active else { return }
             screenTime.recarregar()
+            verificarPedidoDePausa()
             await notificacoes.atualizarStatus()
             guard let uid = auth.perfil?.uid else { return }
             await auth.atualizarVerificacao()
             await progresso.baixar(uid: uid)
             await progresso.sincronizar(uid: uid)
         }
+    }
+
+    /// Abre a pausa se houver um pedido feito na tela de bloqueio (só com a conta ativa).
+    private func verificarPedidoDePausa() {
+        guard fase == .active, case .logado = auth.estado, pedidoPausa == nil else { return }
+        #if DEBUG
+        // `-simularPausa`: cria um pedido para ver a pausa no Simulador, onde a tela de
+        // bloqueio do sistema não aparece.
+        if ProcessInfo.processInfo.arguments.contains("-simularPausa"), !simulouPausa {
+            simulouPausa = true
+            PausaStore.registrarPedido(AlvoBloqueio())
+        }
+        #endif
+        pedidoPausa = PausaStore.pedidoPendente()
     }
 }
 

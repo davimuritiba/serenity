@@ -11,6 +11,8 @@ struct PerfilView: View {
     @State private var mostrarExclusao = false
     @State private var erroSaida: String?
     @AppStorage(Aparencia.chave) private var aparencia: Aparencia = .automatica
+    /// No App Group: a tela de bloqueio (extensão) lê para mostrar ou não o botão.
+    @AppStorage(PausaStore.chaveAtivada, store: AppGroup.defaults) private var pausaAtivada = true
 
     var body: some View {
         NavigationStack {
@@ -43,6 +45,15 @@ struct PerfilView: View {
                 .secaoSerenity()
 
                 secaoNotificacoes
+
+                Section {
+                    Toggle(isOn: $pausaAtivada) {
+                        Label("Pausa com intenção", systemImage: "wind")
+                    }
+                } footer: {
+                    Text("Mostra “Preciso mesmo usar” na tela de bloqueio: você respira, diz o motivo e decide. Se liberar, o app fica livre por \(PausaStore.minutosLiberacao) minutos. Durante uma sessão de foco não há liberação.")
+                }
+                .secaoSerenity()
 
                 Section {
                     Picker("Tema", selection: $aparencia) {

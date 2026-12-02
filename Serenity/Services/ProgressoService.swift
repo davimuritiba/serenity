@@ -15,23 +15,35 @@ final class ProgressoService {
     var minutosFocoSemana: Int { semana.reduce(0) { $0 + $1.minutosFoco } }
     var sessoesSemana: Int { semana.reduce(0) { $0 + $1.sessoesConcluidas } }
 
+    /// Impulsos da pausa com intenção (só no aparelho; nunca vão ao Firebase).
+    private(set) var impulsos: [RegistroImpulso]
+
+    var impulsosSemana: [RegistroImpulso] {
+        let inicio = Calendar.current.date(byAdding: .day, value: -6,
+                                           to: Calendar.current.startOfDay(for: .now)) ?? .now
+        return impulsos.filter { $0.data >= inicio }
+    }
+
     /// Em preview não há Firebase: `baixar` e `sincronizar` não fazem nada.
     @ObservationIgnored private let ehPreview: Bool
 
     init() {
         registros = ProgressoStore.carregar()
+        impulsos = PausaStore.impulsos()
         ehPreview = false
     }
 
     /// Para #Preview e testes: não lê o App Group nem toca no Firebase.
-    init(preview registros: [String: RegistroDia]) {
+    init(preview registros: [String: RegistroDia], impulsos: [RegistroImpulso] = []) {
         self.registros = registros
+        self.impulsos = impulsos
         ehPreview = true
     }
 
     func recarregar() {
         guard !ehPreview else { return }
         registros = ProgressoStore.carregar()
+        impulsos = PausaStore.impulsos()
     }
 
     /// Envia os últimos 30 dias ao Firestore. Chamar ao abrir o app e ao voltar ao primeiro plano.
@@ -83,5 +95,6 @@ final class ProgressoService {
     func limparLocal() {
         if !ehPreview { ProgressoStore.limpar() }
         registros = [:]
+        impulsos = []
     }
 }

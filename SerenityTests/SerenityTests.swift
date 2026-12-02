@@ -84,6 +84,13 @@ struct RegistroDiaTests {
         #expect(r.limitesExcedidos == 1)
     }
 
+    @Test func contadoresDaPausaSobrevivemAoJSON() throws {
+        let r = RegistroDia(dia: "2026-12-02", impulsosResistidos: 3, pausasLiberadas: 1)
+        let volta = try JSONDecoder().decode(RegistroDia.self, from: JSONEncoder().encode(r))
+        #expect(volta.impulsosResistidos == 3)
+        #expect(volta.pausasLiberadas == 1)
+    }
+
     @Test func decodificaJSONSemCamposNovos() throws {
         let json = #"{"dia":"2026-12-01","minutosFoco":25}"#.data(using: .utf8)!
         let r = try JSONDecoder().decode(RegistroDia.self, from: json)
@@ -129,5 +136,58 @@ struct SequenciaTests {
         #expect(dias.count == 7)
         #expect(dias.last?.limitesAtivos == 1)
         #expect(dias.first?.limitesAtivos == 0)
+    }
+}
+
+struct ResumoImpulsosTests {
+    let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        return c
+    }()
+
+    func em(_ hora: Int) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: hora))!
+    }
+
+    typealias Item = ResumoImpulsos<String>.Item
+
+    @Test func vazio() {
+        let r = ResumoImpulsos<String>([], calendario: cal)
+        #expect(r.total == 0)
+        #expect(r.percentualResistidos == 0)
+        #expect(r.motivoMaisComum == nil)
+        #expect(r.alvoMaisComum == nil)
+    }
+
+    @Test func padroes() {
+        let itens = [
+            Item(alvo: "insta", motivo: .tedio, liberou: false, data: em(22)),
+            Item(alvo: "insta", motivo: .tedio, liberou: true, data: em(23)),
+            Item(alvo: "insta", motivo: .habito, liberou: false, data: em(21)),
+            Item(alvo: "youtube", motivo: .tedio, liberou: false, data: em(9)),
+        ]
+        let r = ResumoImpulsos(itens, calendario: cal)
+        #expect(r.total == 4)
+        #expect(r.resistidos == 3)
+        #expect(r.percentualResistidos == 75)
+        #expect(r.motivoMaisComum == .tedio)
+        #expect(r.percentualDoMotivo == 75)
+        #expect(r.periodoMaisComum == .noite)
+        #expect(r.alvoMaisComum == "insta")
+        #expect(r.vezesDoAlvo == 3)
+    }
+
+    @Test func empateDeMotivoSegueAOrdemDosMotivos() {
+        let itens = [
+            Item(alvo: "a", motivo: .mensagem, liberou: false, data: em(10)),
+            Item(alvo: "a", motivo: .tedio, liberou: false, data: em(10)),
+        ]
+        #expect(ResumoImpulsos(itens, calendario: cal).motivoMaisComum == .tedio)
+    }
+
+    @Test(arguments: [(3, "madrugada"), (8, "manhã"), (15, "tarde"), (20, "noite")])
+    func periodos(_ hora: Int, _ esperado: String) {
+        #expect(ResumoImpulsos<String>.Periodo(hora: hora).rawValue == esperado)
     }
 }

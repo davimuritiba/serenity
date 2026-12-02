@@ -7,6 +7,9 @@ struct RegistroDia: Codable, Identifiable, Equatable {
     var sessoesInterrompidas = 0
     var limitesAtivos = 0           // limites diários vigentes no dia
     var limitesExcedidos = 0
+    /// Pausa com intenção: quantas vezes a pessoa desistiu de abrir e quantas liberou.
+    var impulsosResistidos = 0
+    var pausasLiberadas = 0
     /// IDs das regras já contadas hoje. Evitam contar duas vezes quando a regra é
     /// reagendada no mesmo dia (o sistema chama `intervalDidStart` de novo).
     var regrasContadas: [String] = []
@@ -17,13 +20,16 @@ struct RegistroDia: Codable, Identifiable, Equatable {
     var dentroDosLimites: Bool { limitesAtivos > 0 && limitesExcedidos == 0 }
 
     init(dia: String, minutosFoco: Int = 0, sessoesConcluidas: Int = 0,
-         sessoesInterrompidas: Int = 0, limitesAtivos: Int = 0, limitesExcedidos: Int = 0) {
+         sessoesInterrompidas: Int = 0, limitesAtivos: Int = 0, limitesExcedidos: Int = 0,
+         impulsosResistidos: Int = 0, pausasLiberadas: Int = 0) {
         self.dia = dia
         self.minutosFoco = minutosFoco
         self.sessoesConcluidas = sessoesConcluidas
         self.sessoesInterrompidas = sessoesInterrompidas
         self.limitesAtivos = limitesAtivos
         self.limitesExcedidos = limitesExcedidos
+        self.impulsosResistidos = impulsosResistidos
+        self.pausasLiberadas = pausasLiberadas
     }
 
     /// Tolerante a campos ausentes, para que novas versões leiam dados antigos.
@@ -35,6 +41,8 @@ struct RegistroDia: Codable, Identifiable, Equatable {
         sessoesInterrompidas = try c.decodeIfPresent(Int.self, forKey: .sessoesInterrompidas) ?? 0
         limitesAtivos = try c.decodeIfPresent(Int.self, forKey: .limitesAtivos) ?? 0
         limitesExcedidos = try c.decodeIfPresent(Int.self, forKey: .limitesExcedidos) ?? 0
+        impulsosResistidos = try c.decodeIfPresent(Int.self, forKey: .impulsosResistidos) ?? 0
+        pausasLiberadas = try c.decodeIfPresent(Int.self, forKey: .pausasLiberadas) ?? 0
         regrasContadas = try c.decodeIfPresent([String].self, forKey: .regrasContadas) ?? []
         regrasExcedidas = try c.decodeIfPresent([String].self, forKey: .regrasExcedidas) ?? []
     }

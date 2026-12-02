@@ -51,6 +51,7 @@ targets:
         product: FirebaseFirestore
       - target: SerenityMonitor
       - target: SerenityShield
+      - target: SerenityShieldAction
       - target: SerenityReport
     info:
       path: Serenity/Info.plist
@@ -130,6 +131,31 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.SerenityShield
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # Botões da tela de bloqueio ("Preciso mesmo usar" = pausa com intenção).
+  SerenityShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SerenityShieldAction
+      - path: Shared
+    info:
+      path: SerenityShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: SerenityShieldAction
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    entitlements:
+      path: SerenityShieldAction/SerenityShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).serenity.SerenityShieldAction
         TARGETED_DEVICE_FAMILY: "1"
 
   SerenityReport:

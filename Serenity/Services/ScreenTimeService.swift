@@ -72,7 +72,50 @@ final class ScreenTimeService {
     func recarregar() {
         guard !ehPreview else { return }
         finalizarFocosVencidos()
+        // Rede de segurança da pausa: se o Monitor não devolveu o bloqueio, o app devolve.
+        if PausaStore.removerLiberacoesVencidas(margem: 0) { Bloqueador.reaplicarTodas() }
         regras = RegrasStore.carregar()
+    }
+
+    // MARK: Pausa com intenção
+
+    /// Se o alvo está numa sessão de foco ativa, até quando. Foco é compromisso: não libera.
+    func fimDoFocoQueBloqueia(_ alvo: AlvoBloqueio, agora: Date = .now) -> Date? {
+        regras.compactMap { regra -> Date? in
+            guard regra.tipo == .foco, let fim = regra.fimDoFoco, fim > agora else { return nil }
+            let sel = regra.selecao
+            let contem = alvo.app.map(sel.applicationTokens.contains) == true
+                || alvo.site.map(sel.webDomainTokens.contains) == true
+                || alvo.categoria.map(sel.categoryTokens.contains) == true
+            return contem ? fim : nil
+        }.max()
+    }
+
+    /// Libera o alvo por `PausaStore.minutosLiberacao` minutos. O Monitor bloqueia de novo
+    /// no fim; `recarregar()` faz o mesmo se a extensão não rodar.
+    @discardableResult
+    func liberarTemporariamente(_ alvo: AlvoBloqueio) throws -> Liberacao {
+        if let fim = fimDoFocoQueBloqueia(alvo) {
+            throw ErroRegra.invalida("Você está numa sessão de foco até \(fim.formatted(date: .omitted, time: .shortened)).")
+        }
+        let liberacao = PausaStore.adicionarLiberacao(alvo)
+        if ehPreview { return liberacao }
+
+        Bloqueador.reaplicarTodas()
+        let campos: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let cal = Calendar.current
+        do {
+            try centro.startMonitoring(.pausa(), during: DeviceActivitySchedule(
+                intervalStart: cal.dateComponents(campos, from: .now),
+                intervalEnd: cal.dateComponents(campos, from: liberacao.ate),
+                repeats: false))
+        } catch {
+            // Sem como agendar o fim: não libera (melhor que liberar para sempre).
+            PausaStore.limparLiberacoes()
+            Bloqueador.reaplicarTodas()
+            throw ErroRegra.sistema(error.localizedDescription)
+        }
+        return liberacao
     }
 
     // MARK: Regras (agendamento e limite diário)
@@ -119,6 +162,7 @@ final class ScreenTimeService {
     /// Remove tudo do aparelho (usado ao sair ou excluir a conta).
     func limparTudo() {
         if ehPreview { regras = []; return }
+        PausaStore.limparTudo()
         Bloqueador.removerTodos()
         centro.stopMonitoring()
         RegrasStore.salvar([RegraBloqueio]())
